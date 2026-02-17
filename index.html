@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bean & Bloom | Specialty Coffee Roastery</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Kanit:wght@200;300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js for Flavor Profiles -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Config & Custom Styles -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FAF7F2',
+                        espresso: '#2C1B18',
+                        latte: '#8D6E63',
+                        sand: '#E5E0D8'
+                    },
+                    fontFamily: {
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                        sans: ['"Kanit"', 'sans-serif'],
+                    },
+                    borderRadius: {
+                        '3xl': '2rem',
+                    },
+                    cursor: {
+                        none: 'none',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            cursor: none; /* Hide default cursor for custom follower */
+            overflow-x: hidden;
+            background-color: #FAF7F2;
+        }
+
+        /* Custom Cursor */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #2C1B18;
+        }
+
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(141, 110, 99, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        
+        .cursor-glow {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(141, 110, 99, 0.15) 0%, rgba(250, 247, 242, 0) 70%);
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9998;
+            transition: left 0.1s ease-out, top 0.1s ease-out;
+        }
+
+        /* Hover States for Cursor */
+        body.hovering .cursor-outline {
+            width: 60px;
+            height: 60px;
+            background-color: rgba(141, 110, 99, 0.1);
+            border-color: transparent;
+        }
+
+        /* Shutter Transition */
+        .shutter {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #2C1B18;
+            z-index: 50;
+            transform: translateY(100%);
+            transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        .shutter.active {
+            transform: translateY(0);
+        }
+
+        /* Staggered Reveal Animation Classes */
+        .reveal-text {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .reveal-text.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Navigation Active State */
+        .nav-link.active {
+            color: #2C1B18;
+            font-weight: 500;
+        }
+        .nav-link.active::after {
+            content: '';
+            display: block;
+            width: 100%;
+            height: 1px;
+            background: #2C1B18;
+            margin-top: 4px;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            height: 200px; 
+            margin: 0 auto;
+        }
+
+        /* Floating Animation */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .float-img {
+            animation: float 6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="text-espresso font-sans antialiased selection:bg-latte selection:text-white">
+
+    <!-- Custom Cursor Elements -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+    <div class="cursor-glow"></div>
+
+    <!-- Shutter Transition Overlay -->
+    <div id="shutter" class="shutter"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-40 px-6 py-6 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto backdrop-blur-md bg-cream/80 border border-white/20 rounded-2xl px-6 py-4 flex justify-between items-center shadow-lg shadow-black/5">
+            <!-- Logo -->
+            <a href="#" onclick="navigateTo('home')" class="magnetic-btn flex items-center gap-3 group">
+                <div class="bg-espresso text-cream p-2 rounded-lg group-hover:rotate-12 transition-transform duration-500">
+                    <i data-lucide="coffee" class="w-5 h-5"></i>
+                </div>
+                <span class="font-serif text-2xl font-bold tracking-tight uppercase">Bean & Bloom</span>
+            </a>
+
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex items-center gap-8">
+                <button onclick="navigateTo('home')" class="nav-link text-xs uppercase tracking-[0.2em] text-gray-500 hover:text-espresso transition magnetic-btn" data-target="home">หน้าแรก</button>
+                <button onclick="navigateTo('heritage')" class="nav-link text-xs uppercase tracking-[0.2em] text-gray-500 hover:text-espresso transition magnetic-btn" data-target="heritage">เรื่องราว</button>
+                <button onclick="navigateTo('collection')" class="nav-link text-xs uppercase tracking-[0.2em] text-gray-500 hover:text-espresso transition magnetic-btn" data-target="collection">คอลเลคชั่น</button>
+                <button onclick="navigateTo('concierge')" class="nav-link text-xs uppercase tracking-[0.2em] text-gray-500 hover:text-espresso transition magnetic-btn" data-target="concierge">ติดต่อเรา</button>
+            </div>
+
+            <!-- CTA -->
+            <button class="bg-espresso text-cream px-6 py-3 rounded-xl text-xs uppercase tracking-widest hover:bg-latte transition-colors duration-300 magnetic-btn shadow-xl">
+                สั่งออนไลน์
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main id="app-container" class="relative min-h-screen pt-28 pb-12 px-6">
+        
+        <!-- PAGE 1: HOME -->
+        <section id="home" class="page-section max-w-7xl mx-auto min-h-[80vh] flex flex-col justify-center relative">
+            <div class="grid md:grid-cols-12 gap-12 items-center">
+                <div class="md:col-span-7 space-y-8 z-10">
+                    <div class="reveal-text inline-block border border-espresso/20 px-4 py-2 rounded-full">
+                        <span class="text-xs uppercase tracking-[0.2em] text-latte font-medium">Est. 2025 • Bangkok</span>
+                    </div>
+                    <h1 class="reveal-text font-serif text-6xl md:text-8xl lg:text-9xl font-medium leading-[0.9] text-espresso">
+                        สุนทรียภาพ<br>
+                        <span class="italic text-latte">แห่งรสชาติ</span><br>
+                        ในทุกหยด
+                    </h1>
+                    <p class="reveal-text text-lg md:text-xl font-light text-gray-600 max-w-lg leading-relaxed">
+                        คัดสรรเมล็ดกาแฟที่ดีที่สุดจากแหล่งปลูกยั่งยืน ผ่านกรรมวิธีที่พิถีพิถัน เพื่อทุกแก้วที่สมบูรณ์แบบสำหรับคุณ
+                    </p>
+                    <div class="reveal-text pt-4 flex gap-6">
+                        <button onclick="navigateTo('collection')" class="magnetic-btn border-b border-espresso pb-1 text-sm uppercase tracking-widest hover:text-latte hover:border-latte transition-all">สำรวจเมนูของเรา</button>
+                        <button class="magnetic-btn flex items-center gap-2 text-sm uppercase tracking-widest text-gray-400 hover:text-espresso transition-all">
+                            <i data-lucide="play-circle" class="w-4 h-4"></i> รับชมวิดีโอ
+                        </button>
+                    </div>
+                </div>
+                <div class="md:col-span-5 relative h-[500px] md:h-[700px] w-full reveal-text delay-200">
+                    <div class="absolute inset-0 bg-espresso/5 rounded-t-[10rem] rounded-b-[2rem] transform rotate-3"></div>
+                    <img src="https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&q=80&w=987" 
+                         alt="Pour over coffee" 
+                         class="absolute inset-0 w-full h-full object-cover rounded-t-[10rem] rounded-b-[2rem] shadow-2xl float-img grayscale hover:grayscale-0 transition-all duration-700">
+                </div>
+            </div>
+            
+            <!-- Quick Feature -->
+            <div class="absolute bottom-0 right-0 hidden md:block reveal-text delay-500">
+                <div class="flex items-center gap-4 bg-white/50 backdrop-blur p-4 rounded-2xl border border-white/40">
+                    <div class="bg-latte/10 p-3 rounded-full text-latte">
+                        <i data-lucide="award" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="font-serif text-lg font-bold">Specialty Grade</p>
+                        <p class="text-xs text-gray-500 uppercase tracking-wider">Top 1% Beans</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2: HERITAGE -->
+        <section id="heritage" class="page-section hidden max-w-7xl mx-auto min-h-[80vh]">
+            <div class="grid md:grid-cols-2 gap-20 items-center py-12">
+                <div class="order-2 md:order-1 relative reveal-text">
+                    <div class="aspect-[4/5] overflow-hidden rounded-[2rem]">
+                        <img src="https://images.unsplash.com/photo-1525081905268-fc0b46e9d7e1?auto=format&fit=crop&q=80&w=1000" 
+                             class="w-full h-full object-cover hover:scale-105 transition-transform duration-1000" alt="Roasting Process">
+                    </div>
+                    <div class="absolute -bottom-10 -right-10 bg-cream p-8 rounded-3xl shadow-xl border border-espresso/5 max-w-xs hidden md:block">
+                        <p class="font-serif text-3xl italic text-espresso">"Craftsmanship is not a skill, it's a habit."</p>
+                    </div>
+                </div>
+                <div class="order-1 md:order-2 space-y-10">
+                    <div>
+                        <span class="text-latte uppercase tracking-[0.3em] text-xs font-bold mb-4 block">Our Heritage</span>
+                        <h2 class="font-serif text-5xl md:text-7xl text-espresso leading-tight reveal-text">
+                            ความตั้งใจ<br>ในทุกรายละเอียด
+                        </h2>
+                    </div>
+                    
+                    <div class="space-y-6 text-gray-600 font-light leading-relaxed reveal-text delay-100">
+                        <p>
+                            ที่ <span class="font-serif font-bold text-espresso">Bean & Bloom</span> เราเชื่อว่ากาแฟไม่ใช่เพียงเครื่องดื่ม แต่คือผลงานศิลปะที่เกิดจากการร่วมมือระหว่างธรรมชาติและมนุษย์ 
+                        </p>
+                        <p>
+                            เราทำงานใกล้ชิดกับเกษตรกรท้องถิ่นบนดอยสูงของเชียงใหม่ในรูปแบบ <strong>Direct Trade</strong> เพื่อคัดสรรเมล็ดกาแฟออร์แกนิกที่มีเอกลักษณ์เฉพาะตัว สู่โรงคั่วของเราในกรุงเทพฯ ที่ใช้เทคนิคการคั่วแบบ <strong>Small Batch</strong> เพื่อดึงรสสัมผัสที่ดีที่สุดของเมล็ดแต่ละแหล่งออกมา
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-6 pt-6 border-t border-espresso/10 reveal-text delay-200">
+                        <div>
+                            <h4 class="font-serif text-2xl text-espresso">100%</h4>
+                            <p class="text-[10px] uppercase tracking-wider text-gray-500">Organic</p>
+                        </div>
+                        <div>
+                            <h4 class="font-serif text-2xl text-espresso">Fair</h4>
+                            <p class="text-[10px] uppercase tracking-wider text-gray-500">Trade</p>
+                        </div>
+                        <div>
+                            <h4 class="font-serif text-2xl text-espresso">Single</h4>
+                            <p class="text-[10px] uppercase tracking-wider text-gray-500">Origin</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 3: COLLECTION -->
+        <section id="collection" class="page-section hidden max-w-7xl mx-auto">
+            <div class="text-center mb-16 space-y-4 pt-10">
+                <span class="text-latte uppercase tracking-[0.3em] text-xs font-bold block reveal-text">The Collection</span>
+                <h2 class="font-serif text-5xl md:text-6xl text-espresso reveal-text delay-100">เมนูแนะนำ</h2>
+            </div>
+
+            <!-- Filter Categories -->
+            <div class="flex justify-center gap-8 mb-16 reveal-text delay-200">
+                <button class="text-espresso font-medium border-b border-espresso pb-1 text-xs uppercase tracking-widest">ทั้งหมด</button>
+                <button class="text-gray-400 hover:text-espresso transition text-xs uppercase tracking-widest">เมล็ดกาแฟ</button>
+                <button class="text-gray-400 hover:text-espresso transition text-xs uppercase tracking-widest">เครื่องดื่ม</button>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Product 1: Chiang Mai -->
+                <div class="group relative bg-white rounded-[2rem] p-6 shadow-sm hover:shadow-2xl transition-all duration-500 reveal-text delay-100 border border-transparent hover:border-latte/20">
+                    <div class="relative overflow-hidden rounded-2xl mb-6 aspect-square bg-sand/20">
+                        <img src="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover mix-blend-multiply group-hover:scale-110 transition duration-700" alt="Chiang Mai Beans">
+                        <!-- Chart Overlay on Hover -->
+                        <div class="absolute inset-0 bg-cream/90 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center p-4">
+                            <div class="chart-container">
+                                <canvas id="chart-chiangmai"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-serif text-2xl text-espresso">Chiang Mai Estate</h3>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Single Origin • Washed</p>
+                        </div>
+                        <span class="font-serif text-xl italic text-latte">฿450</span>
+                    </div>
+                    <p class="text-sm text-gray-600 font-light mt-3 line-clamp-2">
+                        รสสัมผัสหอมหวานของช็อกโกแลตและถั่วคั่ว ตัดด้วยคาราเมลที่ปลายลิ้น บอดี้แน่นเหมาะสำหรับกาแฟนม
+                    </p>
+                </div>
+
+                <!-- Product 2: Ethiopia -->
+                <div class="group relative bg-white rounded-[2rem] p-6 shadow-sm hover:shadow-2xl transition-all duration-500 reveal-text delay-200 border border-transparent hover:border-latte/20">
+                    <div class="relative overflow-hidden rounded-2xl mb-6 aspect-square bg-sand/20">
+                        <img src="https://images.unsplash.com/photo-1611854779393-1b2da9d400fe?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover mix-blend-multiply group-hover:scale-110 transition duration-700" alt="Ethiopia Beans">
+                        <div class="absolute inset-0 bg-cream/90 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center p-4">
+                            <div class="chart-container">
+                                <canvas id="chart-ethiopia"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-serif text-2xl text-espresso">Yirgacheffe G1</h3>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">Single Origin • Natural</p>
+                        </div>
+                        <span class="font-serif text-xl italic text-latte">฿650</span>
+                    </div>
+                    <p class="text-sm text-gray-600 font-light mt-3 line-clamp-2">
+                        โดดเด่นด้วยกลิ่นดอกไม้ขาว (Jasmine) และความสดชื่นของเลมอนและเบอร์รี่ สะอาดและซับซ้อน
+                    </p>
+                </div>
+
+                <!-- Product 3: Midnight Latte -->
+                <div class="group relative bg-white rounded-[2rem] p-6 shadow-sm hover:shadow-2xl transition-all duration-500 reveal-text delay-300 border border-transparent hover:border-latte/20">
+                    <div class="relative overflow-hidden rounded-2xl mb-6 aspect-square bg-sand/20">
+                        <img src="https://images.unsplash.com/photo-1541167760496-162955ed8a9f?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-700" alt="Latte">
+                        <div class="absolute top-4 right-4 bg-espresso text-white text-[10px] px-3 py-1 rounded-full uppercase tracking-widest">Signature</div>
+                    </div>
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-serif text-2xl text-espresso">Midnight Latte</h3>
+                            <p class="text-xs text-gray-500 uppercase tracking-wider mt-1">House Blend • Secret Milk</p>
+                        </div>
+                        <span class="font-serif text-xl italic text-latte">฿145</span>
+                    </div>
+                    <p class="text-sm text-gray-600 font-light mt-3 line-clamp-2">
+                        กาแฟเข้มข้นผสมนมสูตรพิเศษที่ผ่านการบ่มเย็น 48 ชั่วโมง ให้ความนัวและหอมมันที่ไม่เหมือนใคร
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 4: CONCIERGE -->
+        <section id="concierge" class="page-section hidden max-w-7xl mx-auto min-h-[80vh]">
+            <div class="grid md:grid-cols-2 gap-12 pt-10">
+                <div class="space-y-12">
+                    <div class="reveal-text">
+                        <span class="text-latte uppercase tracking-[0.3em] text-xs font-bold block mb-4">Concierge Service</span>
+                        <h2 class="font-serif text-5xl md:text-6xl text-espresso">ติดต่อเรา</h2>
+                        <p class="text-gray-600 font-light mt-6 leading-relaxed">
+                            มีคำถามเกี่ยวกับเมล็ดกาแฟ หรือต้องการจองโต๊ะสำหรับ Private Cupping? <br>ทีมงานของเราพร้อมดูแลคุณเสมอ
+                        </p>
+                    </div>
+
+                    <div class="space-y-8 reveal-text delay-100">
+                        <div class="flex gap-6 items-start">
+                            <div class="bg-white p-4 rounded-xl shadow-sm text-latte">
+                                <i data-lucide="map-pin" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-serif text-xl text-espresso mb-1">Location</h4>
+                                <p class="text-gray-500 font-light text-sm">123 ถนนสุขุมวิท ซอย 49<br>แขวงคลองตันเหนือ เขตวัฒนา กรุงเทพฯ</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-6 items-start">
+                            <div class="bg-white p-4 rounded-xl shadow-sm text-latte">
+                                <i data-lucide="clock" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-serif text-xl text-espresso mb-1">Opening Hours</h4>
+                                <p class="text-gray-500 font-light text-sm">Everyday: 08:00 — 18:00<br>Last Order: 17:30</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2.5rem] p-10 shadow-xl border border-espresso/5 reveal-text delay-200">
+                    <form onsubmit="event.preventDefault(); alert('ขอบคุณค่ะ ทางเราได้รับข้อความเรียบร้อยแล้ว');" class="space-y-6">
+                        <div class="space-y-2">
+                            <label class="text-xs uppercase tracking-widest text-gray-400">Name</label>
+                            <input type="text" class="w-full bg-cream/50 border-b border-gray-200 p-3 focus:outline-none focus:border-espresso focus:bg-cream transition-colors" placeholder="คุณลูกค้า">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs uppercase tracking-widest text-gray-400">Email</label>
+                            <input type="email" class="w-full bg-cream/50 border-b border-gray-200 p-3 focus:outline-none focus:border-espresso focus:bg-cream transition-colors" placeholder="email@example.com">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs uppercase tracking-widest text-gray-400">Message</label>
+                            <textarea rows="4" class="w-full bg-cream/50 border-b border-gray-200 p-3 focus:outline-none focus:border-espresso focus:bg-cream transition-colors" placeholder="บอกสิ่งที่คุณต้องการให้เราทราบ..."></textarea>
+                        </div>
+                        <button class="w-full bg-espresso text-cream py-4 rounded-xl text-xs uppercase tracking-widest hover:bg-latte transition-colors duration-300 shadow-lg magnetic-btn">
+                            ส่งข้อความ
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Map Placeholder (Dark Mode Style) -->
+            <div class="mt-16 w-full h-[300px] rounded-[2rem] overflow-hidden grayscale hover:grayscale-0 transition-all duration-700 reveal-text delay-300 relative group">
+                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&q=80&w=2000" class="w-full h-full object-cover" alt="Map Location">
+                <div class="absolute inset-0 bg-espresso/20 group-hover:bg-transparent transition-colors flex items-center justify-center pointer-events-none">
+                    <div class="bg-white/90 backdrop-blur px-6 py-3 rounded-full text-xs uppercase tracking-widest font-bold">
+                        View on Google Maps
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-espresso text-cream/60 py-12 px-6 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-2">
+                <i data-lucide="coffee" class="w-5 h-5"></i>
+                <span class="font-serif text-lg tracking-widest uppercase text-cream">Bean & Bloom</span>
+            </div>
+            <div class="flex gap-8 text-[10px] uppercase tracking-[0.2em]">
+                <a href="#" class="hover:text-cream transition">Instagram</a>
+                <a href="#" class="hover:text-cream transition">Facebook</a>
+                <a href="#" class="hover:text-cream transition">Line OA</a>
+            </div>
+            <p class="text-[10px] uppercase tracking-widest">© 2025 Luxury Vibe Coding</p>
+        </div>
+    </footer>
+
+    <script>
+        // 1. Initialize Icons
+        lucide.createIcons();
+
+        // 2. Custom Cursor Logic
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const cursorGlow = document.querySelector('.cursor-glow');
+        
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            // Dot follows instantly
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            // Outline follows with slight delay (handled by CSS transition mostly, but position update needs JS)
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+
+            // Glow follows more slowly
+            setTimeout(() => {
+                cursorGlow.style.left = `${posX}px`;
+                cursorGlow.style.top = `${posY}px`;
+            }, 50);
+        });
+
+        // Hover interactions for cursor
+        document.querySelectorAll('a, button, input, textarea, .group').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // 3. Magnetic Button Logic
+        const magneticBtns = document.querySelectorAll('.magnetic-btn');
+        magneticBtns.forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const position = btn.getBoundingClientRect();
+                const x = e.clientX - position.left - position.width / 2;
+                const y = e.clientY - position.top - position.height / 2;
+
+                btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0px, 0px)';
+            });
+        });
+
+        // 4. Router & Page Transition Logic
+        let currentPage = 'home';
+        const shutter = document.getElementById('shutter');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        function navigateTo(targetId) {
+            if (targetId === currentPage) return;
+
+            // Close Shutter
+            shutter.classList.add('active');
+
+            // Wait for shutter to close (800ms)
+            setTimeout(() => {
+                // Hide all sections
+                document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+                
+                // Show target section
+                const targetSection = document.getElementById(targetId);
+                targetSection.classList.remove('hidden');
+                
+                // Update active state in Nav
+                navLinks.forEach(link => {
+                    if(link.dataset.target === targetId) link.classList.add('active');
+                    else link.classList.remove('active');
+                });
+
+                window.scrollTo(0,0);
+                currentPage = targetId;
+
+                // Open Shutter
+                shutter.classList.remove('active');
+
+                // Trigger Reveal Animations
+                triggerReveal(targetSection);
+
+            }, 800);
+        }
+
+        function triggerReveal(section) {
+            const elements = section.querySelectorAll('.reveal-text');
+            elements.forEach((el, index) => {
+                el.classList.remove('visible');
+                // Staggered delay
+                setTimeout(() => {
+                    el.classList.add('visible');
+                }, 100 + (index * 100)); 
+            });
+        }
+
+        // Initial Load
+        window.addEventListener('load', () => {
+            triggerReveal(document.getElementById('home'));
+            initCharts();
+        });
+
+        // 5. Chart.js Initialization (Flavor Profiles)
+        function initCharts() {
+            // Common Config
+            const commonConfig = {
+                type: 'radar',
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(141, 110, 99, 0.2)' },
+                            grid: { color: 'rgba(141, 110, 99, 0.2)' },
+                            pointLabels: {
+                                font: { family: "'Kanit', sans-serif", size: 10 },
+                                color: '#2C1B18'
+                            },
+                            ticks: { display: false, max: 10 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { enabled: false } // Purely visual
+                    },
+                    animation: { duration: 2000 }
+                }
+            };
+
+            // Chiang Mai Chart
+            new Chart(document.getElementById('chart-chiangmai'), {
+                ...commonConfig,
+                data: {
+                    labels: ['Acidity', 'Sweetness', 'Body', 'Aroma', 'Aftertaste'],
+                    datasets: [{
+                        data: [4, 8, 9, 7, 8],
+                        backgroundColor: 'rgba(141, 110, 99, 0.5)',
+                        borderColor: '#8D6E63',
+                        borderWidth: 1,
+                        pointBackgroundColor: '#2C1B18'
+                    }]
+                }
+            });
+
+            // Ethiopia Chart
+            new Chart(document.getElementById('chart-ethiopia'), {
+                ...commonConfig,
+                data: {
+                    labels: ['Acidity', 'Sweetness', 'Body', 'Aroma', 'Aftertaste'],
+                    datasets: [{
+                        data: [9, 7, 5, 10, 8],
+                        backgroundColor: 'rgba(141, 110, 99, 0.5)',
+                        borderColor: '#8D6E63',
+                        borderWidth: 1,
+                        pointBackgroundColor: '#2C1B18'
+                    }]
+                }
+            });
+        }
+
+    </script>
+    
+    <!-- Chosen Palette: Cream (#FAF7F2), Espresso (#2C1B18), Latte Brown (#8D6E63) -->
+    <!-- Application Structure Plan: Single Page Application with custom JS Router. Uses a 'Shutter' overlay transition to switch between 'Home', 'Heritage', 'Collection', and 'Concierge' sections without page reload. This structure mimics a high-end native app experience. -->
+    <!-- Visualization & Content Choices: Used Radar Charts (Chart.js) for coffee flavor profiles to add data depth. Used Lucide icons for UI. Layout is editorial/magazine style to reflect the premium brand. Animations (Reveal, Magnetic) enhance the user engagement. -->
+    <!-- CONFIRMATION: NO SVG graphics used (embedded blobs). NO Mermaid JS used. -->
+</body>
+</html>
